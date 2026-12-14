@@ -147,4 +147,46 @@ class BlockEvaluationEngineTest {
         )
         assertTrue(decision is EnforcementDecision.BlockTampering)
     }
+
+    @Test
+    fun `allows Play Store search screen even when suggested blocked apps appear`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.android.vending",
+            windowTexts = listOf("Search apps & games", "Voice search", "Instagram", "TikTok", "Install"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
+
+    @Test
+    fun `allows Play Store search results screen with Clear query visible`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.android.vending",
+            windowTexts = listOf("Clear query", "Instagram", "Install"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
+
+    @Test
+    fun `allows non-blocked app detail page when blocked app appears under Similar apps`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.android.vending",
+            windowTexts = listOf(
+                "WhatsApp Messenger",
+                "WhatsApp LLC",
+                "4.3",
+                "Install",
+                "About this app",
+                "Similar apps",
+                "Instagram",
+                "Facebook",
+            ),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
 }
