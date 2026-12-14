@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.majid.appblocker.ui.theme.AppBlockerTheme
+import com.majid.appblocker.ui.theme.AppColors
 
 /**
  * Full-screen high-visibility blocking screen displayed whenever a blocked app launch,
@@ -101,12 +102,12 @@ private fun BlockOverlayContent(
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFF991B1B),
+        color = AppColors.OverlayBackground,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF991B1B))
+                .background(AppColors.OverlayBackground)
                 .padding(32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -131,7 +132,7 @@ private fun BlockOverlayContent(
                     text = targetName,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFFFECACA),
+                    color = AppColors.OverlayTargetAccent,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -148,7 +149,7 @@ private fun BlockOverlayContent(
                 modifier = Modifier.fillMaxWidth(0.75f),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White,
-                    contentColor = Color(0xFF991B1B),
+                    contentColor = AppColors.OverlayBackground,
                 ),
             ) {
                 Text(

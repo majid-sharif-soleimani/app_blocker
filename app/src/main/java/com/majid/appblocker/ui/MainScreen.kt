@@ -40,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.majid.appblocker.domain.model.BlockedApp
@@ -50,6 +49,7 @@ import com.majid.appblocker.ui.components.ConfirmArmDialog
 import com.majid.appblocker.ui.components.DeviceOwnerInfoDialog
 import com.majid.appblocker.ui.components.InstalledAppsPickerDialog
 import com.majid.appblocker.ui.components.ModeStatusCard
+import com.majid.appblocker.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -310,7 +310,7 @@ private fun PresetAppRow(
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = "Locked",
-                        tint = Color(0xFFB91C1C),
+                        tint = AppColors.ArmedAccent,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -318,7 +318,7 @@ private fun PresetAppRow(
                         text = "Blocked (Locked)",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFB91C1C),
+                        color = AppColors.ArmedAccent,
                     )
                 }
             } else {
@@ -340,7 +340,7 @@ private fun PresetAppRow(
 private fun BlockedAppItemCard(app: BlockedApp) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+        colors = CardDefaults.cardColors(containerColor = AppColors.ArmedSurface),
     ) {
         Row(
             modifier = Modifier
@@ -354,7 +354,7 @@ private fun BlockedAppItemCard(app: BlockedApp) {
                     text = app.displayName,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF7F1D1D),
+                    color = AppColors.ArmedTextPrimary,
                 )
                 val subtitle = if (app.packageNames.isNotEmpty()) {
                     app.packageNames.joinToString(", ")
@@ -364,13 +364,13 @@ private fun BlockedAppItemCard(app: BlockedApp) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF991B1B),
+                    color = AppColors.ArmedTextSecondary,
                 )
             }
             Icon(
                 imageVector = Icons.Default.Lock,
                 contentDescription = "Permanently locked",
-                tint = Color(0xFFB91C1C),
+                tint = AppColors.ArmedAccent,
                 modifier = Modifier.size(20.dp),
             )
         }

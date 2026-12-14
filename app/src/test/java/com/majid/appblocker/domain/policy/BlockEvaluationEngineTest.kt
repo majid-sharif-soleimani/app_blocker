@@ -102,4 +102,27 @@ class BlockEvaluationEngineTest {
         )
         assertTrue(decision is EnforcementDecision.BlockTampering)
     }
+
+    @Test
+    fun `supports custom injected EnforcementRule without modifying engine`() {
+        val customRule = EnforcementRule { ctx ->
+            if (ctx.foregroundPackage == "com.custom.blocked") {
+                EnforcementDecision.BlockAppLaunch("Custom", ctx.foregroundPackage)
+            } else {
+                null
+            }
+        }
+        val extensibleEngine = BlockEvaluationEngine(
+            selfPackageName = selfPackage,
+            rules = listOf(customRule),
+        )
+
+        val decision = extensibleEngine.evaluate(
+            mode = AppMode.PREPARATION,
+            blockedApps = emptyList(),
+            foregroundPackage = "com.custom.blocked",
+            windowTexts = emptyList(),
+        )
+        assertTrue(decision is EnforcementDecision.BlockAppLaunch)
+    }
 }

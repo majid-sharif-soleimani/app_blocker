@@ -6,22 +6,29 @@ import android.provider.Settings
 import com.majid.appblocker.domain.model.AppMode
 import com.majid.appblocker.domain.model.ProtectionStatus
 
+/**
+ * Abstraction for querying current device protection status (DIP).
+ */
+interface ProtectionStatusProvider {
+    fun getStatus(mode: AppMode): ProtectionStatus
+}
+
 class ProtectionStatusChecker(
     private val context: Context,
-    private val devicePolicyController: DevicePolicyController,
-) {
+    private val devicePolicyInspector: DevicePolicyInspector,
+) : ProtectionStatusProvider {
 
-    fun getStatus(mode: AppMode): ProtectionStatus {
+    override fun getStatus(mode: AppMode): ProtectionStatus {
         return ProtectionStatus(
             mode = mode,
             isAccessibilityEnabled = isAccessibilityServiceEnabled(),
-            isDeviceAdminActive = devicePolicyController.isDeviceAdminActive(),
-            isDeviceOwner = devicePolicyController.isDeviceOwner(),
+            isDeviceAdminActive = devicePolicyInspector.isDeviceAdminActive(),
+            isDeviceOwner = devicePolicyInspector.isDeviceOwner(),
             isOverlayPermissionGranted = Settings.canDrawOverlays(context),
         )
     }
 
-    fun isAccessibilityServiceEnabled(): Boolean {
+    private fun isAccessibilityServiceEnabled(): Boolean {
         val expectedComponent = ComponentName(context, AppBlockerAccessibilityService::class.java)
             .flattenToString()
         val enabledServices = Settings.Secure.getString(

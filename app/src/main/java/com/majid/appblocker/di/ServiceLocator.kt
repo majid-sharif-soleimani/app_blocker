@@ -10,9 +10,13 @@ import com.majid.appblocker.domain.policy.BlockEvaluationEngine
 import com.majid.appblocker.domain.repository.AppModeRepository
 import com.majid.appblocker.domain.repository.BlockListRepository
 import com.majid.appblocker.enforcement.AndroidDevicePolicyController
+import com.majid.appblocker.enforcement.AndroidProtectionServiceController
 import com.majid.appblocker.enforcement.BlockingNavigator
 import com.majid.appblocker.enforcement.DevicePolicyController
+import com.majid.appblocker.enforcement.DevicePolicyEnforcer
+import com.majid.appblocker.enforcement.ProtectionServiceController
 import com.majid.appblocker.enforcement.ProtectionStatusChecker
+import com.majid.appblocker.enforcement.ProtectionStatusProvider
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -31,8 +35,13 @@ class AppContainer(context: Context) {
     val devicePolicyController: DevicePolicyController =
         AndroidDevicePolicyController(appContext)
 
-    val protectionStatusChecker: ProtectionStatusChecker =
+    val devicePolicyEnforcer: DevicePolicyEnforcer = devicePolicyController
+
+    val protectionStatusProvider: ProtectionStatusProvider =
         ProtectionStatusChecker(appContext, devicePolicyController)
+
+    val protectionServiceController: ProtectionServiceController =
+        AndroidProtectionServiceController(appContext)
 
     val blockEvaluationEngine: BlockEvaluationEngine =
         BlockEvaluationEngine(selfPackageName = appContext.packageName)

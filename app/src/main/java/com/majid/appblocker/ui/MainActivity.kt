@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.majid.appblocker.di.ServiceLocator
-import com.majid.appblocker.enforcement.ProtectionKeepAliveService
 import com.majid.appblocker.ui.theme.AppBlockerTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,17 +25,17 @@ class MainActivity : ComponentActivity() {
             blockListRepository = container.blockListRepository,
             appModeRepository = container.appModeRepository,
             installedAppsProvider = container.installedAppsProvider,
-            devicePolicyController = container.devicePolicyController,
-            protectionStatusChecker = container.protectionStatusChecker,
+            devicePolicyEnforcer = container.devicePolicyEnforcer,
+            protectionStatusProvider = container.protectionStatusProvider,
+            protectionServiceController = container.protectionServiceController,
             selfPackageName = packageName,
-            onStateSynced = { ProtectionKeepAliveService.start(this) },
         )
     }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) {
-        ProtectionKeepAliveService.start(this)
+        ServiceLocator.get(this).protectionServiceController.ensureRunning()
     }
 
     private val deviceAdminLauncher = registerForActivityResult(
@@ -48,7 +47,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestNotificationPermissionIfNeeded()
-        ProtectionKeepAliveService.start(this)
+        ServiceLocator.get(this).protectionServiceController.ensureRunning()
 
         setContent {
             AppBlockerTheme {

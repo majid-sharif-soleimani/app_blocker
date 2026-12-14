@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.majid.appblocker.domain.model.AppMode
 import com.majid.appblocker.domain.model.ProtectionStatus
+import com.majid.appblocker.ui.theme.AppColors
 
 @Composable
 fun ModeStatusCard(
@@ -45,8 +46,8 @@ fun ModeStatusCard(
     modifier: Modifier = Modifier,
 ) {
     val isArmed = status.mode == AppMode.ARMED
-    val containerColor = if (isArmed) Color(0xFFFEF2F2) else Color(0xFFEFF6FF)
-    val accentColor = if (isArmed) Color(0xFFB91C1C) else Color(0xFF1D4ED8)
+    val containerColor = if (isArmed) AppColors.ArmedSurface else AppColors.PreparationSurface
+    val accentColor = if (isArmed) AppColors.ArmedAccent else AppColors.PreparationAccent
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -129,7 +130,7 @@ fun ModeStatusCard(
                     Icon(
                         imageVector = if (status.isDeviceOwner) Icons.Default.CheckCircle else Icons.Default.Info,
                         contentDescription = null,
-                        tint = if (status.isDeviceOwner) Color(0xFF15803D) else Color(0xFF64748B),
+                        tint = if (status.isDeviceOwner) AppColors.StatusActive else AppColors.StatusNeutral,
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -167,7 +168,7 @@ fun ModeStatusCard(
                     onClick = onRequestArmPermanently,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFDC2626),
+                        containerColor = AppColors.ArmedDangerButton,
                         contentColor = Color.White,
                     ),
                 ) {
@@ -207,7 +208,7 @@ private fun PermissionStatusRow(
             Icon(
                 imageVector = if (isActive) Icons.Default.CheckCircle else Icons.Default.Warning,
                 contentDescription = null,
-                tint = if (isActive) Color(0xFF15803D) else Color(0xFFD97706),
+                tint = if (isActive) AppColors.StatusActive else AppColors.StatusWarning,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -229,7 +230,7 @@ private fun PermissionStatusRow(
                 text = "Active",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF15803D),
+                color = AppColors.StatusActive,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
         } else {

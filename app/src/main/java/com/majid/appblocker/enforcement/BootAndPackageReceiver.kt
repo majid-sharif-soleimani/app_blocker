@@ -20,11 +20,11 @@ class BootAndPackageReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             -> {
-                container.devicePolicyController.syncEnforcement(
+                container.devicePolicyEnforcer.syncEnforcement(
                     mode = container.appModeRepository.getCurrentMode(),
                     blockedApps = container.blockListRepository.getBlockedAppsSnapshot(),
                 )
-                ProtectionKeepAliveService.start(context)
+                container.protectionServiceController.ensureRunning()
             }
 
             Intent.ACTION_PACKAGE_ADDED -> {
@@ -32,7 +32,7 @@ class BootAndPackageReceiver : BroadcastReceiver() {
                 val blockedApps = container.blockListRepository.getBlockedAppsSnapshot()
                 val matched = blockedApps.firstOrNull { it.matchesPackage(installedPackage) }
                 if (matched != null) {
-                    container.devicePolicyController.syncEnforcement(
+                    container.devicePolicyEnforcer.syncEnforcement(
                         mode = container.appModeRepository.getCurrentMode(),
                         blockedApps = blockedApps,
                     )

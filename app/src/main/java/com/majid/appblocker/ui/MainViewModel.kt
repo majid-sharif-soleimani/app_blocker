@@ -9,8 +9,10 @@ import com.majid.appblocker.domain.model.InstalledAppInfo
 import com.majid.appblocker.domain.policy.AppInputValidator
 import com.majid.appblocker.domain.repository.AppModeRepository
 import com.majid.appblocker.domain.repository.BlockListRepository
-import com.majid.appblocker.enforcement.DevicePolicyController
-import com.majid.appblocker.enforcement.ProtectionStatusChecker
+import com.majid.appblocker.enforcement.DevicePolicyEnforcer
+import com.majid.appblocker.enforcement.ProtectionServiceController
+import com.majid.appblocker.enforcement.ProtectionStatusProvider
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,19 +22,24 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * Unidirectional ViewModel depending exclusively on domain and enforcement abstractions (DIP).
+ */
 class MainViewModel(
     private val blockListRepository: BlockListRepository,
     private val appModeRepository: AppModeRepository,
     private val installedAppsProvider: InstalledAppsProvider,
-    private val devicePolicyController: DevicePolicyController,
-    private val protectionStatusChecker: ProtectionStatusChecker,
+    private val devicePolicyEnforcer: DevicePolicyEnforcer,
+    private val protectionStatusProvider: ProtectionStatusProvider,
+    private val protectionServiceController: ProtectionServiceController,
     private val selfPackageName: String,
-    private val onStateSynced: () -> Unit = {},
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         MainUiState(
-            deviceOwnerAdbCommand = devicePolicyController.getDeviceOwnerAdbCommand(),
+            deviceOwnerAdbCommand = devicePolicyEnforcer.getDeviceOwnerAdbCommand(),
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -45,7 +52,7 @@ class MainViewModel(
             ) { mode, blockedApps ->
                 mode to blockedApps
             }.collect { (mode, blockedApps) ->
-                val status = protectionStatusChecker.getStatus(mode)
+                val status = protectionStatusProvider.getStatus(mode)
                 _uiState.update { state ->
                     state.copy(
                         protectionStatus = status,
@@ -59,15 +66,15 @@ class MainViewModel(
 
     fun refreshProtectionStatus() {
         val mode = appModeRepository.getCurrentMode()
-        val status = protectionStatusChecker.getStatus(mode)
+        val status = protectionStatusProvider.getStatus(mode)
         _uiState.update { it.copy(protectionStatus = status) }
-        devicePolicyController.syncEnforcement(mode, blockListRepository.getBlockedAppsSnapshot())
+        devicePolicyEnforcer.syncEnforcement(mode, blockListRepository.getBlockedAppsSnapshot())
     }
 
     fun loadInstalledApps() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingInstalledApps = true) }
-            val apps = withContext(Dispatchers.IO) {
+            val apps = withContext(ioDispatcher) {
                 installedAppsProvider.getLaunchableApps()
             }
             _uiState.update {
@@ -81,12 +88,9 @@ class MainViewModel(
 
     fun addPresetApp(preset: BlockedApp) {
         viewModelScope.launch {
-            val added = blockListRepository.addBlockedApp(preset)
-            if (added) {
+            if (blockListRepository.addBlockedApp(preset)) {
                 syncEnforcementNow()
-                _uiState.update {
-                    it.copy(statusBannerMessage = "${preset.displayName} permanently added to block list.")
-                }
+                showBanner("${preset.displayName} permanently added to block list.")
             }
         }
     }
@@ -99,13 +103,11 @@ class MainViewModel(
                 packageNames = setOf(app.packageName.lowercase()),
                 aliases = setOf(app.displayName.lowercase()),
                 isPreset = false,
+                addedAtEpochMs = clock(),
             )
-            val added = blockListRepository.addBlockedApp(blocked)
-            if (added) {
+            if (blockListRepository.addBlockedApp(blocked)) {
                 syncEnforcementNow()
-                _uiState.update {
-                    it.copy(statusBannerMessage = "${app.displayName} permanently added to block list.")
-                }
+                showBanner("${app.displayName} permanently added to block list.")
             }
         }
     }
@@ -115,7 +117,7 @@ class MainViewModel(
             rawDisplayName = displayName,
             rawPackageName = packageName,
             selfPackageName = selfPackageName,
-            nowEpochMs = System.currentTimeMillis(),
+            nowEpochMs = clock(),
         )
         when (validation) {
             is AppInputValidator.ValidationResult.Invalid -> {
@@ -155,28 +157,30 @@ class MainViewModel(
         viewModelScope.launch {
             appModeRepository.armPermanently()
             syncEnforcementNow()
-            _uiState.update {
-                it.copy(statusBannerMessage = "Armed Mode activated permanently. App Blocker can no longer be uninstalled.")
-            }
+            showBanner("Armed Mode activated permanently. App Blocker can no longer be uninstalled.")
         }
     }
 
     private fun syncEnforcementNow() {
-        devicePolicyController.syncEnforcement(
+        devicePolicyEnforcer.syncEnforcement(
             mode = appModeRepository.getCurrentMode(),
             blockedApps = blockListRepository.getBlockedAppsSnapshot(),
         )
-        onStateSynced()
+        protectionServiceController.ensureRunning()
+    }
+
+    private fun showBanner(message: String) {
+        _uiState.update { it.copy(statusBannerMessage = message) }
     }
 
     class Factory(
         private val blockListRepository: BlockListRepository,
         private val appModeRepository: AppModeRepository,
         private val installedAppsProvider: InstalledAppsProvider,
-        private val devicePolicyController: DevicePolicyController,
-        private val protectionStatusChecker: ProtectionStatusChecker,
+        private val devicePolicyEnforcer: DevicePolicyEnforcer,
+        private val protectionStatusProvider: ProtectionStatusProvider,
+        private val protectionServiceController: ProtectionServiceController,
         private val selfPackageName: String,
-        private val onStateSynced: () -> Unit,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -184,10 +188,10 @@ class MainViewModel(
                 blockListRepository = blockListRepository,
                 appModeRepository = appModeRepository,
                 installedAppsProvider = installedAppsProvider,
-                devicePolicyController = devicePolicyController,
-                protectionStatusChecker = protectionStatusChecker,
+                devicePolicyEnforcer = devicePolicyEnforcer,
+                protectionStatusProvider = protectionStatusProvider,
+                protectionServiceController = protectionServiceController,
                 selfPackageName = selfPackageName,
-                onStateSynced = onStateSynced,
             ) as T
         }
     }

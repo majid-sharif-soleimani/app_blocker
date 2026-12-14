@@ -8,16 +8,31 @@ import android.os.UserManager
 import com.majid.appblocker.domain.model.AppMode
 import com.majid.appblocker.domain.model.BlockedApp
 
-interface DevicePolicyController {
+/**
+ * Segregated read-only status interface for Device Policy state (ISP).
+ */
+interface DevicePolicyInspector {
     fun isDeviceAdminActive(): Boolean
     fun isDeviceOwner(): Boolean
-    fun createDeviceAdminIntent(): Intent
+}
+
+/**
+ * Segregated enforcement interface for applying OS-level restrictions (ISP).
+ */
+interface DevicePolicyEnforcer {
     fun syncEnforcement(mode: AppMode, blockedApps: List<BlockedApp>)
     fun getDeviceOwnerAdbCommand(): String
 }
 
+/**
+ * Full controller interface for components that also launch Device Admin enrollment UI.
+ */
+interface DevicePolicyController : DevicePolicyInspector, DevicePolicyEnforcer {
+    fun createDeviceAdminIntent(): Intent
+}
+
 class AndroidDevicePolicyController(
-    private val context: Context,
+    context: Context,
 ) : DevicePolicyController {
 
     private val appContext = context.applicationContext
@@ -46,47 +61,48 @@ class AndroidDevicePolicyController(
     override fun syncEnforcement(mode: AppMode, blockedApps: List<BlockedApp>) {
         if (!isDeviceOwner()) return
 
-        val shouldLockUninstall = (mode == AppMode.ARMED)
-        runCatching {
-            devicePolicyManager.setUninstallBlocked(
-                adminComponent,
-                appContext.packageName,
-                shouldLockUninstall,
-            )
-        }
+        applySelfProtection(isArmed = mode == AppMode.ARMED)
+        suspendAndHideBlockedPackages(blockedApps)
+    }
 
+    override fun getDeviceOwnerAdbCommand(): String {
+        val component = "${appContext.packageName}/${AppBlockerDeviceAdminReceiver::class.java.name}"
+        return "adb shell dpm set-device-owner $component"
+    }
+
+    private fun applySelfProtection(isArmed: Boolean) {
         runCatching {
-            if (shouldLockUninstall) {
+            devicePolicyManager.setUninstallBlocked(adminComponent, appContext.packageName, isArmed)
+        }
+        runCatching {
+            if (isArmed) {
                 devicePolicyManager.addUserRestriction(adminComponent, UserManager.DISALLOW_SAFE_BOOT)
             } else {
                 devicePolicyManager.clearUserRestriction(adminComponent, UserManager.DISALLOW_SAFE_BOOT)
             }
         }
+    }
 
+    private fun suspendAndHideBlockedPackages(blockedApps: List<BlockedApp>) {
         val packagesToBlock = blockedApps
             .flatMap { it.packageNames }
             .map { it.trim() }
             .filter { it.isNotEmpty() && it != appContext.packageName }
             .distinct()
 
-        if (packagesToBlock.isNotEmpty()) {
+        if (packagesToBlock.isEmpty()) return
+
+        runCatching {
+            devicePolicyManager.setPackagesSuspended(
+                adminComponent,
+                packagesToBlock.toTypedArray(),
+                true,
+            )
+        }
+        packagesToBlock.forEach { pkg ->
             runCatching {
-                devicePolicyManager.setPackagesSuspended(
-                    adminComponent,
-                    packagesToBlock.toTypedArray(),
-                    true,
-                )
-            }
-            packagesToBlock.forEach { pkg ->
-                runCatching {
-                    devicePolicyManager.setApplicationHidden(adminComponent, pkg, true)
-                }
+                devicePolicyManager.setApplicationHidden(adminComponent, pkg, true)
             }
         }
-    }
-
-    override fun getDeviceOwnerAdbCommand(): String {
-        val component = "${appContext.packageName}/${AppBlockerDeviceAdminReceiver::class.java.name}"
-        return "adb shell dpm set-device-owner $component"
     }
 }
