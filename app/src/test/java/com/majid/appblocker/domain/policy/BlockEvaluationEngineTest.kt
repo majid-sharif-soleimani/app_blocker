@@ -244,4 +244,48 @@ class BlockEvaluationEngineTest {
         )
         assertEquals(EnforcementDecision.Allow, decision)
     }
+
+    @Test
+    fun `allows uninstalling a blocked app via package installer`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.google.android.packageinstaller",
+            windowTexts = listOf("Instagram", "Do you want to uninstall this app?", "Cancel", "OK"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
+
+    @Test
+    fun `allows uninstalling an unrelated app via package installer`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.google.android.packageinstaller",
+            windowTexts = listOf("Calculator", "Do you want to uninstall this app?", "Uninstall", "Cancel"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
+
+    @Test
+    fun `allows browsing Settings Apps list even when App Blocker is listed at the top`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.android.settings",
+            windowTexts = listOf("All apps", "Search apps", "App Blocker", "Calculator", "Uninstall"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
+
+    @Test
+    fun `still blocks uninstalling App Blocker itself via package installer in ARMED mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.google.android.packageinstaller",
+            windowTexts = listOf("App Blocker", "Do you want to uninstall this app?", "Uninstall", "Cancel"),
+        )
+        assertTrue(decision is EnforcementDecision.BlockTampering)
+    }
 }

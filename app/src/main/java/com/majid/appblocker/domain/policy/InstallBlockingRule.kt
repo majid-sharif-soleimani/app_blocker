@@ -25,6 +25,14 @@ class InstallBlockingRule(
         if (!isDirectInstaller && !isAppStore) return null
 
         if (isDirectInstaller) {
+            // Never block uninstalling apps (including uninstalling a blocked app);
+            // only block install/update dialogs for blocked apps.
+            if (isUninstallDialog(context.normalizedTexts)) {
+                return null
+            }
+            if (!TermMatcher.anyTextMatchesAnyTerm(context.normalizedTexts, DIRECT_INSTALLER_CUES)) {
+                return null
+            }
             return matchBlockedApp(context.normalizedTexts, context.blockedApps, pkg)
         }
 
@@ -45,6 +53,10 @@ class InstallBlockingRule(
         // so unrelated apps showing a blocked app in recommendations are not falsely blocked.
         val primaryHeaderTexts = extractPrimaryHeaderTexts(context.normalizedTexts)
         return matchBlockedApp(primaryHeaderTexts, context.blockedApps, pkg)
+    }
+
+    private fun isUninstallDialog(normalizedTexts: List<String>): Boolean {
+        return TermMatcher.anyTextMatchesAnyTerm(normalizedTexts, UNINSTALL_DIALOG_CUES)
     }
 
     private fun isStoreSearchOrBrowseScreen(normalizedTexts: List<String>): Boolean {
@@ -102,6 +114,23 @@ class InstallBlockingRule(
             "com.aurora.store",
             "com.amazon.venezia",
             "com.apkpure.aegon",
+        )
+
+        private val DIRECT_INSTALLER_CUES = setOf(
+            "install",
+            "installing",
+            "update",
+            "updating",
+            "نصب",
+            "به‌روزرسانی",
+            "بروزرسانی",
+        )
+
+        private val UNINSTALL_DIALOG_CUES = setOf(
+            "uninstall",
+            "uninstalling",
+            "حذف نصب",
+            "لغو نصب",
         )
 
         val DEFAULT_EXACT_INSTALL_BUTTONS = setOf(

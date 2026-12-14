@@ -19,6 +19,7 @@ class ArmedTamperProtectionRule(
         if (!isTamperSensitivePackage(context.foregroundPackage)) return null
         if (!mentionsSelf(context.normalizedTexts)) return null
         if (isSelfUpdateDialog(context)) return null
+        if (isGeneralAppsListScreen(context.normalizedTexts)) return null
         if (!TermMatcher.anyTextMatchesAnyTerm(context.normalizedTexts, tamperActionKeywords)) {
             return null
         }
@@ -35,6 +36,18 @@ class ArmedTamperProtectionRule(
         return hasUpdateCue && !hasUninstallCue
     }
 
+    private fun isGeneralAppsListScreen(normalizedTexts: List<String>): Boolean {
+        val hasListCue = normalizedTexts.any { text ->
+            APPS_LIST_SCREEN_CUES.any { cue -> text.contains(cue) }
+        }
+        if (!hasListCue) return false
+        val isDeviceAdminOrDeactivate = TermMatcher.anyTextMatchesAnyTerm(
+            normalizedTexts,
+            DEVICE_ADMIN_PRIORITY_CUES,
+        )
+        return !isDeviceAdminOrDeactivate
+    }
+
     private fun isTamperSensitivePackage(packageName: String): Boolean {
         return packageName in sensitivePackages ||
             SENSITIVE_PACKAGE_SUBSTRINGS.any { token -> packageName.contains(token) }
@@ -49,6 +62,23 @@ class ArmedTamperProtectionRule(
     }
 
     companion object {
+        private val APPS_LIST_SCREEN_CUES = setOf(
+            "search apps",
+            "all apps",
+            "recently opened apps",
+            "sort by",
+            "your apps",
+            "جستجوی برنامه‌ها",
+            "همه برنامه‌ها",
+        )
+
+        private val DEVICE_ADMIN_PRIORITY_CUES = setOf(
+            "device admin",
+            "deactivate",
+            "سرپرست دستگاه",
+            "غیرفعال",
+        )
+
         private val SELF_UPDATE_KEYWORDS = setOf(
             "update",
             "install an update",
