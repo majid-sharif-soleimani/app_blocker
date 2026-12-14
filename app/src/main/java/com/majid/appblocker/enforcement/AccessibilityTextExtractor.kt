@@ -9,8 +9,8 @@ import android.view.accessibility.AccessibilityNodeInfo
  */
 object AccessibilityTextExtractor {
 
-    private const val MAX_NODES_TO_VISIT = 80
-    private const val MAX_TREE_DEPTH = 8
+    private const val MAX_NODES_TO_VISIT = 150
+    private const val MAX_TREE_DEPTH = 12
 
     fun extract(event: AccessibilityEvent, rootNode: AccessibilityNodeInfo?): List<String> {
         val texts = ArrayList<String>(32)

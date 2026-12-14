@@ -1,7 +1,7 @@
 package com.majid.appblocker.domain.policy
 
 /**
- * Reusable whole-term matching utility to prevent partial substring false positives.
+ * Reusable Unicode-aware whole-term matching utility to prevent partial substring false positives.
  */
 object TermMatcher {
 
@@ -10,7 +10,7 @@ object TermMatcher {
         if (haystack == needle) return true
         if (!haystack.contains(needle)) return false
         val escaped = Regex.escape(needle)
-        val regex = Regex("(^|[^a-z0-9])$escaped($|[^a-z0-9])")
+        val regex = Regex("(^|[^\\p{L}\\p{N}])$escaped($|[^\\p{L}\\p{N}])")
         return regex.containsMatchIn(haystack)
     }
 

@@ -189,4 +189,37 @@ class BlockEvaluationEngineTest {
         )
         assertEquals(EnforcementDecision.Allow, decision)
     }
+
+    @Test
+    fun `blocks Samsung Accessibility settings toggle for App Blocker in ARMED mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = emptyList(),
+            foregroundPackage = "com.samsung.accessibility",
+            windowTexts = listOf("App Blocker Protection", "Use App Blocker", "Turn off"),
+        )
+        assertTrue(decision is EnforcementDecision.BlockTampering)
+    }
+
+    @Test
+    fun `blocks Persian Settings deactivate and uninstall screens in ARMED mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = emptyList(),
+            foregroundPackage = "com.android.settings",
+            windowTexts = listOf("سرپرست دستگاه", "App Blocker Admin", "غیرفعال کردن"),
+        )
+        assertTrue(decision is EnforcementDecision.BlockTampering)
+    }
+
+    @Test
+    fun `allows Persian Settings deactivate screen in PREPARATION mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.PREPARATION,
+            blockedApps = emptyList(),
+            foregroundPackage = "com.android.settings",
+            windowTexts = listOf("سرپرست دستگاه", "App Blocker Admin", "غیرفعال کردن"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
 }

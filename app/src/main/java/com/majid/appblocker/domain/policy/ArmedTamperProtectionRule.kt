@@ -4,8 +4,8 @@ import com.majid.appblocker.domain.model.AppMode
 import com.majid.appblocker.domain.model.EnforcementDecision
 
 /**
- * Blocks uninstall, force-stop, or permission-revocation attempts against App Blocker
- * strictly while [AppMode.ARMED] is active.
+ * Blocks uninstall, deactivate, force-stop, clear-data/cache, and accessibility-revocation
+ * attempts against App Blocker strictly while [AppMode.ARMED] is active.
  */
 class ArmedTamperProtectionRule(
     private val selfPackageName: String,
@@ -23,14 +23,13 @@ class ArmedTamperProtectionRule(
         }
 
         return EnforcementDecision.BlockTampering(
-            reason = "App Blocker is permanently locked in Armed Mode and cannot be uninstalled or disabled.",
+            reason = "App Blocker is permanently locked in Armed Mode and cannot be deactivated, modified, or uninstalled.",
         )
     }
 
     private fun isTamperSensitivePackage(packageName: String): Boolean {
         return packageName in sensitivePackages ||
-            packageName.contains("packageinstaller") ||
-            packageName.endsWith(".settings")
+            SENSITIVE_PACKAGE_SUBSTRINGS.any { token -> packageName.contains(token) }
     }
 
     private fun mentionsSelf(normalizedTexts: List<String>): Boolean {
@@ -49,8 +48,18 @@ class ArmedTamperProtectionRule(
             "app blocker protection",
         )
 
+        private val SENSITIVE_PACKAGE_SUBSTRINGS = setOf(
+            "settings",
+            "packageinstaller",
+            "accessibility",
+            "securitycenter",
+            "permissioncontroller",
+            "devicepolicy",
+        )
+
         val DEFAULT_SENSITIVE_PACKAGES = setOf(
             "com.android.settings",
+            "com.samsung.accessibility",
             "com.miui.securitycenter",
             "com.samsung.android.lool",
             "com.coloros.safecenter",
@@ -63,8 +72,11 @@ class ArmedTamperProtectionRule(
         )
 
         val DEFAULT_TAMPER_KEYWORDS = setOf(
+            // English system settings & OEM tamper actions
             "uninstall",
             "deactivate",
+            "deactivate app",
+            "deactivate this device admin",
             "force stop",
             "disable",
             "clear data",
@@ -84,6 +96,19 @@ class ArmedTamperProtectionRule(
             "end task",
             "device admin",
             "accessibility",
+            "use app blocker",
+            // Persian (Farsi) system settings equivalents
+            "غیرفعال",
+            "حذف نصب",
+            "لغو نصب",
+            "توقف اجباری",
+            "پاک کردن داده",
+            "پاک کردن حافظه",
+            "پاک کردن کش",
+            "دسترسی‌پذیری",
+            "قابلیت دسترسی",
+            "سرپرست دستگاه",
+            "مدیر دستگاه",
         )
     }
 }
