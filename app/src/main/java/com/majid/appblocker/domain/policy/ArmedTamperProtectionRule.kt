@@ -18,6 +18,7 @@ class ArmedTamperProtectionRule(
         if (context.mode != AppMode.ARMED) return null
         if (!isTamperSensitivePackage(context.foregroundPackage)) return null
         if (!mentionsSelf(context.normalizedTexts)) return null
+        if (isSelfUpdateDialog(context)) return null
         if (!TermMatcher.anyTextMatchesAnyTerm(context.normalizedTexts, tamperActionKeywords)) {
             return null
         }
@@ -25,6 +26,13 @@ class ArmedTamperProtectionRule(
         return EnforcementDecision.BlockTampering(
             reason = "App Blocker is permanently locked in Armed Mode and cannot be deactivated, modified, or uninstalled.",
         )
+    }
+
+    private fun isSelfUpdateDialog(context: EvaluationContext): Boolean {
+        if (!context.foregroundPackage.contains("packageinstaller")) return false
+        val hasUpdateCue = TermMatcher.anyTextMatchesAnyTerm(context.normalizedTexts, SELF_UPDATE_KEYWORDS)
+        val hasUninstallCue = TermMatcher.anyTextMatchesAnyTerm(context.normalizedTexts, UNINSTALL_KEYWORDS)
+        return hasUpdateCue && !hasUninstallCue
     }
 
     private fun isTamperSensitivePackage(packageName: String): Boolean {
@@ -41,6 +49,20 @@ class ArmedTamperProtectionRule(
     }
 
     companion object {
+        private val SELF_UPDATE_KEYWORDS = setOf(
+            "update",
+            "install an update",
+            "updating",
+            "به‌روزرسانی",
+            "بروزرسانی",
+        )
+
+        private val UNINSTALL_KEYWORDS = setOf(
+            "uninstall",
+            "حذف نصب",
+            "لغو نصب",
+        )
+
         val DEFAULT_SELF_KEYWORDS = setOf(
             "app blocker",
             "app_blocker",

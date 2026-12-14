@@ -222,4 +222,26 @@ class BlockEvaluationEngineTest {
         )
         assertEquals(EnforcementDecision.Allow, decision)
     }
+
+    @Test
+    fun `allows in-place self-update of App Blocker even in ARMED mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.google.android.packageinstaller",
+            windowTexts = listOf("App Blocker", "Do you want to update this app?", "Update", "Cancel"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
+
+    @Test
+    fun `allows Persian self-update of App Blocker in ARMED mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.google.android.packageinstaller",
+            windowTexts = listOf("App Blocker", "به‌روزرسانی", "آیا می‌خواهید این برنامه را به‌روزرسانی کنید؟"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
 }

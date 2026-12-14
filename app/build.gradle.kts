@@ -22,9 +22,38 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val signingKeystorePath = System.getenv("APP_SIGNING_KEYSTORE_PATH")
+    val signingStorePassword = System.getenv("APP_SIGNING_KEYSTORE_PASSWORD")
+    val signingKeyAlias = System.getenv("APP_SIGNING_KEY_ALIAS")
+    val signingKeyPassword = System.getenv("APP_SIGNING_KEY_PASSWORD")
+    val hasPersistentSigning = !signingKeystorePath.isNullOrBlank() &&
+        file(signingKeystorePath).exists() &&
+        !signingStorePassword.isNullOrBlank() &&
+        !signingKeyAlias.isNullOrBlank() &&
+        !signingKeyPassword.isNullOrBlank()
+
+    signingConfigs {
+        if (hasPersistentSigning) {
+            create("persistent") {
+                storeFile = file(signingKeystorePath!!)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (hasPersistentSigning) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
+        }
         release {
             isMinifyEnabled = false
+            if (hasPersistentSigning) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
