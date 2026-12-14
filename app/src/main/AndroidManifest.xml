@@ -16,6 +16,7 @@
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher_shield"
         android:label="@string/app_name"
+        android:manageSpaceActivity=".ui.ManageSpaceActivity"
         android:roundIcon="@drawable/ic_launcher_shield"
         android:supportsRtl="true"
         android:theme="@style/Theme.AppBlocker">
@@ -38,6 +39,12 @@
             android:noHistory="true"
             android:showOnLockScreen="true"
             android:turnScreenOn="true" />
+
+        <activity
+            android:name=".ui.ManageSpaceActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true" />
 
         <service
             android:name=".enforcement.AppBlockerAccessibilityService"
@@ -62,6 +69,21 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Continuous app blocking and tamper protection enforcement" />
         </service>
+
+        <service
+            android:name=".enforcement.ProtectionWatchdogJobService"
+            android:directBootAware="true"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".enforcement.WatchdogRestartReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.majid.appblocker.action.RESTART_PROTECTION" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".enforcement.AppBlockerDeviceAdminReceiver"

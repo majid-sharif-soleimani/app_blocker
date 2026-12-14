@@ -25,6 +25,7 @@ class BootAndPackageReceiver : BroadcastReceiver() {
                     blockedApps = container.blockListRepository.getBlockedAppsSnapshot(),
                 )
                 container.protectionServiceController.ensureRunning()
+                container.watchdogScheduler.schedulePeriodicWatchdog()
             }
 
             Intent.ACTION_PACKAGE_ADDED -> {

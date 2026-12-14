@@ -125,4 +125,26 @@ class BlockEvaluationEngineTest {
         )
         assertTrue(decision is EnforcementDecision.BlockAppLaunch)
     }
+
+    @Test
+    fun `blocks clearing cache or storage of App Blocker in ARMED mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = emptyList(),
+            foregroundPackage = "com.android.settings",
+            windowTexts = listOf("Storage & cache", "App Blocker", "Clear cache", "Clear storage"),
+        )
+        assertTrue(decision is EnforcementDecision.BlockTampering)
+    }
+
+    @Test
+    fun `blocks killing App Blocker from security manager in ARMED mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = emptyList(),
+            foregroundPackage = "com.miui.securitycenter",
+            windowTexts = listOf("App Blocker", "End task", "Kill"),
+        )
+        assertTrue(decision is EnforcementDecision.BlockTampering)
+    }
 }

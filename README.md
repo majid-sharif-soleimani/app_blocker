@@ -18,6 +18,8 @@ An Android application (`com.majid.appblocker`) that permanently blocks selected
   - Works out of the box using **Accessibility Service + Device Administrator + Full-Screen Blocking Overlay**.
   - Automatically upgrades to **OS-level uninstall lock & app suspension** (`DevicePolicyManager`) when provisioned as Device Owner via ADB.
 - **Reboot Persistence**: Automatically restarts protection on `BOOT_COMPLETED` and `LOCKED_BOOT_COMPLETED` (Direct Boot aware).
+- **Anti-Kill & Auto-Restart**: Intercepts Force Stop / Kill attempts in Armed Mode (`DISALLOW_APPS_CONTROL` in Device Owner mode + Accessibility tamper rules), and automatically restarts via `AlarmManager` + persistent `JobScheduler` watchdog if the process or task is killed.
+- **Clear Data / Clear Cache Protection**: Uses `android:manageSpaceActivity` to block clearing app storage/data in Settings, plus `DISALLOW_APPS_CONTROL` (Device Owner) and Accessibility interception of Storage & Cache screens in Armed Mode.
 
 ## Optional Device Owner Setup (Maximum OS-Level Protection)
 

@@ -18,6 +18,7 @@ class AppBlockerAccessibilityService : AccessibilityService() {
             blockedApps = container.blockListRepository.getBlockedAppsSnapshot(),
         )
         container.protectionServiceController.ensureRunning()
+        container.watchdogScheduler.schedulePeriodicWatchdog()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

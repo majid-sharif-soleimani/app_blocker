@@ -30,10 +30,11 @@ class ProtectionKeepAliveService : Service() {
         val mode = container.appModeRepository.getCurrentMode()
         val blockedCount = container.blockListRepository.getBlockedAppsSnapshot().size
 
-        container.devicePolicyController.syncEnforcement(
+        container.devicePolicyEnforcer.syncEnforcement(
             mode = mode,
             blockedApps = container.blockListRepository.getBlockedAppsSnapshot(),
         )
+        container.watchdogScheduler.schedulePeriodicWatchdog()
 
         val notification = buildNotification(mode, blockedCount)
         val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -45,6 +46,16 @@ class ProtectionKeepAliveService : Service() {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
         }
         return START_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        ServiceLocator.get(this).watchdogScheduler.scheduleImmediateRestart()
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        ServiceLocator.get(this).watchdogScheduler.scheduleImmediateRestart()
+        super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
