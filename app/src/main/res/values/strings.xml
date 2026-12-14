@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">App Blocker</string>
+    <string name="accessibility_service_label">App Blocker Protection</string>
+    <string name="accessibility_service_description">Monitors app launches, app installations, and uninstall attempts to enforce your permanent block list.</string>
+    <string name="device_admin_label">App Blocker Admin</string>
+    <string name="device_admin_description">Prevents unauthorized uninstallation of App Blocker when Armed Mode is active.</string>
+</resources>

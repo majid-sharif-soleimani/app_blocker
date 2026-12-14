@@ -1,0 +1,241 @@
+package com.majid.appblocker.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.majid.appblocker.domain.model.AppMode
+import com.majid.appblocker.domain.model.ProtectionStatus
+
+@Composable
+fun ModeStatusCard(
+    status: ProtectionStatus,
+    onOpenAccessibilitySettings: () -> Unit,
+    onRequestDeviceAdmin: () -> Unit,
+    onOpenOverlaySettings: () -> Unit,
+    onShowDeviceOwnerHelp: () -> Unit,
+    onRequestArmPermanently: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isArmed = status.mode == AppMode.ARMED
+    val containerColor = if (isArmed) Color(0xFFFEF2F2) else Color(0xFFEFF6FF)
+    val accentColor = if (isArmed) Color(0xFFB91C1C) else Color(0xFF1D4ED8)
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    imageVector = if (isArmed) Icons.Default.Lock else Icons.Default.Shield,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(28.dp),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isArmed) "ARMED MODE (PERMANENT)" else "PREPARATION MODE",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor,
+                    )
+                    Text(
+                        text = if (isArmed) {
+                            "Uninstall protection is permanently locked. Blocked apps cannot run or be installed."
+                        } else {
+                            "Configure permissions and your block list. App Blocker can still be uninstalled in this mode."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(12.dp))
+
+            PermissionStatusRow(
+                title = "Accessibility Protection",
+                subtitle = "Blocks opening/installing listed apps & tamper attempts",
+                isActive = status.isAccessibilityEnabled,
+                actionLabel = "Enable",
+                onAction = onOpenAccessibilitySettings,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            PermissionStatusRow(
+                title = "Device Administrator",
+                subtitle = "Prevents direct app uninstallation",
+                isActive = status.isDeviceAdminActive,
+                actionLabel = "Activate",
+                onAction = onRequestDeviceAdmin,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            PermissionStatusRow(
+                title = "Display Over Other Apps",
+                subtitle = "Shows immediate full-screen blocking screen",
+                isActive = status.isOverlayPermissionGranted,
+                actionLabel = "Allow",
+                onAction = onOpenOverlaySettings,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = if (status.isDeviceOwner) Icons.Default.CheckCircle else Icons.Default.Info,
+                        contentDescription = null,
+                        tint = if (status.isDeviceOwner) Color(0xFF15803D) else Color(0xFF64748B),
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = if (status.isDeviceOwner) {
+                                "Device Owner: Active (OS-Level Lock)"
+                            } else {
+                                "Device Owner: Optional (ADB)"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = if (status.isDeviceOwner) {
+                                "System-level uninstall lock & app suspension enabled."
+                            } else {
+                                "Enables OS-level uninstall lock & app suspension via ADB."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (!status.isDeviceOwner) {
+                    TextButton(onClick = onShowDeviceOwnerHelp) {
+                        Text("ADB Setup")
+                    }
+                }
+            }
+
+            if (!isArmed) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onRequestArmPermanently,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFDC2626),
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Switch to Armed Mode (Irreversible)",
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionStatusRow(
+    title: String,
+    subtitle: String,
+    isActive: Boolean,
+    actionLabel: String,
+    onAction: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(
+                imageVector = if (isActive) Icons.Default.CheckCircle else Icons.Default.Warning,
+                contentDescription = null,
+                tint = if (isActive) Color(0xFF15803D) else Color(0xFFD97706),
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (isActive) {
+            Text(
+                text = "Active",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF15803D),
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        } else {
+            OutlinedButton(onClick = onAction) {
+                Text(actionLabel)
+            }
+        }
+    }
+}

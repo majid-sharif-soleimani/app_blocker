@@ -1,0 +1,105 @@
+package com.majid.appblocker.ui
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.majid.appblocker.di.ServiceLocator
+import com.majid.appblocker.enforcement.ProtectionKeepAliveService
+import com.majid.appblocker.ui.theme.AppBlockerTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: MainViewModel by viewModels {
+        val container = ServiceLocator.get(this)
+        MainViewModel.Factory(
+            blockListRepository = container.blockListRepository,
+            appModeRepository = container.appModeRepository,
+            installedAppsProvider = container.installedAppsProvider,
+            devicePolicyController = container.devicePolicyController,
+            protectionStatusChecker = container.protectionStatusChecker,
+            selfPackageName = packageName,
+            onStateSynced = { ProtectionKeepAliveService.start(this) },
+        )
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        ProtectionKeepAliveService.start(this)
+    }
+
+    private val deviceAdminLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        viewModel.refreshProtectionStatus()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        requestNotificationPermissionIfNeeded()
+        ProtectionKeepAliveService.start(this)
+
+        setContent {
+            AppBlockerTheme {
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                MainScreen(
+                    state = state,
+                    onAddPresetApp = viewModel::addPresetApp,
+                    onLoadInstalledApps = viewModel::loadInstalledApps,
+                    onAddInstalledApp = viewModel::addInstalledApp,
+                    onAddCustomApp = viewModel::addCustomApp,
+                    onClearCustomAppError = viewModel::clearCustomAppError,
+                    onArmPermanently = viewModel::armPermanently,
+                    onClearStatusBanner = viewModel::clearStatusBanner,
+                    onOpenAccessibilitySettings = ::openAccessibilitySettings,
+                    onRequestDeviceAdmin = ::requestDeviceAdmin,
+                    onOpenOverlaySettings = ::openOverlaySettings,
+                )
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshProtectionStatus()
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun openAccessibilitySettings() {
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    private fun requestDeviceAdmin() {
+        val intent = ServiceLocator.get(this).devicePolicyController.createDeviceAdminIntent()
+        deviceAdminLauncher.launch(intent)
+    }
+
+    private fun openOverlaySettings() {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName"),
+        )
+        startActivity(intent)
+    }
+}

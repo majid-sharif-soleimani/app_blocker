@@ -1,0 +1,105 @@
+package com.majid.appblocker.domain.policy
+
+import com.majid.appblocker.domain.model.AppMode
+import com.majid.appblocker.domain.model.EnforcementDecision
+import com.majid.appblocker.domain.model.PresetApps
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BlockEvaluationEngineTest {
+
+    private val selfPackage = "com.majid.appblocker"
+    private val engine = BlockEvaluationEngine(selfPackageName = selfPackage)
+
+    @Test
+    fun `allows self package in both modes`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = selfPackage,
+            windowTexts = listOf("App Blocker", "Uninstall"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
+
+    @Test
+    fun `blocks direct launch of blocked preset app`() {
+        val decision = engine.evaluate(
+            mode = AppMode.PREPARATION,
+            blockedApps = listOf(PresetApps.instagram, PresetApps.tikTok),
+            foregroundPackage = "com.instagram.android",
+            windowTexts = emptyList(),
+        )
+        assertTrue(decision is EnforcementDecision.BlockAppLaunch)
+        assertEquals("Instagram", (decision as EnforcementDecision.BlockAppLaunch).appDisplayName)
+    }
+
+    @Test
+    fun `blocks installation of blocked app in Google Play Store`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = listOf(PresetApps.linkedIn),
+            foregroundPackage = "com.android.vending",
+            windowTexts = listOf("LinkedIn: Jobs & Business News", "Install", "Reviews"),
+        )
+        assertTrue(decision is EnforcementDecision.BlockAppInstallation)
+        assertEquals("LinkedIn", (decision as EnforcementDecision.BlockAppInstallation).appDisplayName)
+    }
+
+    @Test
+    fun `allows Play Store browsing for non-blocked app`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = listOf(PresetApps.facebook),
+            foregroundPackage = "com.android.vending",
+            windowTexts = listOf("Calculator", "Install"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
+
+    @Test
+    fun `blocks installation via package installer`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = listOf(PresetApps.tikTok),
+            foregroundPackage = "com.google.android.packageinstaller",
+            windowTexts = listOf("Do you want to install TikTok?"),
+        )
+        assertTrue(decision is EnforcementDecision.BlockAppInstallation)
+        assertEquals("TikTok", (decision as EnforcementDecision.BlockAppInstallation).appDisplayName)
+    }
+
+    @Test
+    fun `allows uninstalling App Blocker in PREPARATION mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.PREPARATION,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.android.settings",
+            windowTexts = listOf("App info", "App Blocker", "Uninstall", "Force stop"),
+        )
+        assertEquals(EnforcementDecision.Allow, decision)
+    }
+
+    @Test
+    fun `blocks uninstalling or tampering with App Blocker in ARMED mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = PresetApps.all,
+            foregroundPackage = "com.android.settings",
+            windowTexts = listOf("App info", "App Blocker", "Uninstall", "Force stop"),
+        )
+        assertTrue(decision is EnforcementDecision.BlockTampering)
+    }
+
+    @Test
+    fun `blocks deactivating Device Admin for App Blocker in ARMED mode`() {
+        val decision = engine.evaluate(
+            mode = AppMode.ARMED,
+            blockedApps = emptyList(),
+            foregroundPackage = "com.android.settings",
+            windowTexts = listOf("Device admin apps", "App Blocker Admin", "Deactivate this device admin app"),
+        )
+        assertTrue(decision is EnforcementDecision.BlockTampering)
+    }
+}
