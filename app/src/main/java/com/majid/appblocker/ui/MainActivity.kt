@@ -14,6 +14,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.majid.appblocker.BuildConfig
 import com.majid.appblocker.di.ServiceLocator
 import com.majid.appblocker.ui.theme.AppBlockerTheme
 
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
             protectionStatusProvider = container.protectionStatusProvider,
             protectionServiceController = container.protectionServiceController,
             selfPackageName = packageName,
+            appVersionLabel = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
         )
     }
 

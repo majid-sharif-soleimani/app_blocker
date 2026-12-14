@@ -95,6 +95,14 @@ fun MainScreen(
                             text = "App Blocker",
                             fontWeight = FontWeight.Bold,
                         )
+                        if (state.appVersionLabel.isNotBlank()) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = state.appVersionLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -223,6 +231,20 @@ fun MainScreen(
             }
 
             item(key = "bottom_spacer") {
+                if (state.appVersionLabel.isNotBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            text = "App Blocker • ${state.appVersionLabel}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }

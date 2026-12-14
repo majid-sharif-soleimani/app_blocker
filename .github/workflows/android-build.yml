@@ -31,11 +31,13 @@ jobs:
         run: gradle testDebugUnitTest --stacktrace
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          gradle assembleDebug -PappVersionCode=${{ github.run_number }} --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/app-blocker-v1.0.${{ github.run_number }}.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-blocker-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-blocker-v1.0.${{ github.run_number }}.apk
           if-no-files-found: error

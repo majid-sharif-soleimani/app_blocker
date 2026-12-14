@@ -33,6 +33,7 @@ class MainViewModel(
     private val protectionStatusProvider: ProtectionStatusProvider,
     private val protectionServiceController: ProtectionServiceController,
     private val selfPackageName: String,
+    private val appVersionLabel: String = "",
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
@@ -40,6 +41,7 @@ class MainViewModel(
     private val _uiState = MutableStateFlow(
         MainUiState(
             deviceOwnerAdbCommand = devicePolicyEnforcer.getDeviceOwnerAdbCommand(),
+            appVersionLabel = appVersionLabel,
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -181,6 +183,7 @@ class MainViewModel(
         private val protectionStatusProvider: ProtectionStatusProvider,
         private val protectionServiceController: ProtectionServiceController,
         private val selfPackageName: String,
+        private val appVersionLabel: String,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -192,6 +195,7 @@ class MainViewModel(
                 protectionStatusProvider = protectionStatusProvider,
                 protectionServiceController = protectionServiceController,
                 selfPackageName = selfPackageName,
+                appVersionLabel = appVersionLabel,
             ) as T
         }
     }

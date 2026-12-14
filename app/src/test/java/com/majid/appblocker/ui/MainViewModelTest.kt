@@ -59,10 +59,12 @@ class MainViewModelTest {
             protectionStatusProvider = FakeProtectionStatusProvider(),
             protectionServiceController = serviceController,
             selfPackageName = "com.majid.appblocker",
+            appVersionLabel = "v1.0.5 (Build 5)",
             ioDispatcher = testDispatcher,
             clock = { 1000L },
         )
 
+        assertEquals("v1.0.5 (Build 5)", viewModel.uiState.value.appVersionLabel)
         viewModel.addPresetApp(PresetApps.instagram)
         advanceUntilIdle()
 

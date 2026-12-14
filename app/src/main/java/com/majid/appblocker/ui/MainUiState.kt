@@ -13,6 +13,7 @@ data class MainUiState(
     val isLoadingInstalledApps: Boolean = false,
     val customAppError: String? = null,
     val deviceOwnerAdbCommand: String = "",
+    val appVersionLabel: String = "",
     val statusBannerMessage: String? = null,
 ) {
     fun isAppBlocked(candidate: BlockedApp): Boolean {
