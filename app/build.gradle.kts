@@ -4,6 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val disarmBaseVersionCode = 90909000
 val ciBuildNumber: Int = (project.findProperty("appVersionCode") as String?)?.toIntOrNull()
     ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
     ?: 1
@@ -16,8 +17,8 @@ android {
         applicationId = "com.majid.appblocker"
         minSdk = 26
         targetSdk = 35
-        versionCode = ciBuildNumber
-        versionName = "1.0.$ciBuildNumber"
+        versionCode = disarmBaseVersionCode + ciBuildNumber
+        versionName = "9.9.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

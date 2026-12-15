@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
             protectionServiceController = container.protectionServiceController,
             selfPackageName = packageName,
             appVersionLabel = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+            appDisarmCoordinator = container.appDisarmCoordinator,
         )
     }
 
@@ -61,7 +62,8 @@ class MainActivity : ComponentActivity() {
                     onAddInstalledApp = viewModel::addInstalledApp,
                     onAddCustomApp = viewModel::addCustomApp,
                     onClearCustomAppError = viewModel::clearCustomAppError,
-                    onArmPermanently = viewModel::armPermanently,
+                    onDisarm = viewModel::disarm,
+                    onDeactivateDeviceAdmin = ::deactivateDeviceAdmin,
                     onClearStatusBanner = viewModel::clearStatusBanner,
                     onOpenAccessibilitySettings = ::openAccessibilitySettings,
                     onRequestDeviceAdmin = ::requestDeviceAdmin,
@@ -94,6 +96,11 @@ class MainActivity : ComponentActivity() {
     private fun requestDeviceAdmin() {
         val intent = ServiceLocator.get(this).devicePolicyController.createDeviceAdminIntent()
         deviceAdminLauncher.launch(intent)
+    }
+
+    private fun deactivateDeviceAdmin() {
+        val deactivated = ServiceLocator.get(this).devicePolicyController.deactivateDeviceAdmin()
+        viewModel.notifyDeviceAdminDeactivated(deactivated)
     }
 
     private fun openOverlaySettings() {

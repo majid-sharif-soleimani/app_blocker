@@ -29,6 +29,7 @@ interface DevicePolicyEnforcer {
  */
 interface DevicePolicyController : DevicePolicyInspector, DevicePolicyEnforcer {
     fun createDeviceAdminIntent(): Intent
+    fun deactivateDeviceAdmin(): Boolean
 }
 
 class AndroidDevicePolicyController(
@@ -56,6 +57,14 @@ class AndroidDevicePolicyController(
                 "Required to prevent uninstalling App Blocker while Armed Mode is active.",
             )
         }
+    }
+
+    override fun deactivateDeviceAdmin(): Boolean {
+        if (!isDeviceAdminActive()) return false
+        return runCatching {
+            devicePolicyManager.removeActiveAdmin(adminComponent)
+            true
+        }.getOrDefault(false)
     }
 
     override fun syncEnforcement(mode: AppMode, blockedApps: List<BlockedApp>) {

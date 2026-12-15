@@ -6,6 +6,7 @@ import com.majid.appblocker.di.ServiceLocator
 class AppBlockerApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        ServiceLocator.get(this)
+        val container = ServiceLocator.get(this)
+        container.appDisarmCoordinator.disarm()
     }
 }

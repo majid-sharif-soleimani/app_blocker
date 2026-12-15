@@ -4,8 +4,8 @@ import com.majid.appblocker.domain.model.AppMode
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Monotonic repository for [AppMode].
- * Transitioning to [AppMode.ARMED] is strictly one-way; no disarm operation exists.
+ * Repository for [AppMode].
+ * In the v9.9.9 disarm build, [disarm] reverts [AppMode.ARMED] back to [AppMode.PREPARATION].
  */
 interface AppModeRepository {
     val appMode: StateFlow<AppMode>
@@ -13,4 +13,10 @@ interface AppModeRepository {
     fun getCurrentMode(): AppMode
 
     suspend fun armPermanently()
+
+    /**
+     * Reverts the mode to [AppMode.PREPARATION].
+     * @return true if the app was previously in [AppMode.ARMED].
+     */
+    fun disarm(): Boolean
 }

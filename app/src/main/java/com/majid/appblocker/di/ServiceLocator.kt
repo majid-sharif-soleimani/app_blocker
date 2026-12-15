@@ -12,7 +12,9 @@ import com.majid.appblocker.domain.repository.BlockListRepository
 import com.majid.appblocker.enforcement.AndroidDevicePolicyController
 import com.majid.appblocker.enforcement.AndroidProtectionServiceController
 import com.majid.appblocker.enforcement.AndroidProtectionWatchdogScheduler
+import com.majid.appblocker.enforcement.AppDisarmCoordinator
 import com.majid.appblocker.enforcement.BlockingNavigator
+import com.majid.appblocker.enforcement.DefaultAppDisarmCoordinator
 import com.majid.appblocker.enforcement.DevicePolicyController
 import com.majid.appblocker.enforcement.DevicePolicyEnforcer
 import com.majid.appblocker.enforcement.ProtectionServiceController
@@ -38,6 +40,12 @@ class AppContainer(context: Context) {
         AndroidDevicePolicyController(appContext)
 
     val devicePolicyEnforcer: DevicePolicyEnforcer = devicePolicyController
+
+    val appDisarmCoordinator: AppDisarmCoordinator = DefaultAppDisarmCoordinator(
+        appModeRepository = appModeRepository,
+        blockListRepository = blockListRepository,
+        devicePolicyEnforcer = devicePolicyEnforcer,
+    )
 
     val protectionStatusProvider: ProtectionStatusProvider =
         ProtectionStatusChecker(appContext, devicePolicyController)

@@ -20,10 +20,7 @@ class BootAndPackageReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             -> {
-                container.devicePolicyEnforcer.syncEnforcement(
-                    mode = container.appModeRepository.getCurrentMode(),
-                    blockedApps = container.blockListRepository.getBlockedAppsSnapshot(),
-                )
+                container.appDisarmCoordinator.disarm()
                 container.protectionServiceController.ensureRunning()
                 container.watchdogScheduler.schedulePeriodicWatchdog()
             }

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -42,7 +43,8 @@ fun ModeStatusCard(
     onRequestDeviceAdmin: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
     onShowDeviceOwnerHelp: () -> Unit,
-    onRequestArmPermanently: () -> Unit,
+    onDisarm: () -> Unit,
+    onDeactivateDeviceAdmin: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isArmed = status.mode == AppMode.ARMED
@@ -67,16 +69,16 @@ fun ModeStatusCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isArmed) "ARMED MODE (PERMANENT)" else "PREPARATION MODE",
+                        text = if (isArmed) "ARMED MODE (ACTIVE)" else "DISARMED — PREPARATION MODE",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = accentColor,
                     )
                     Text(
                         text = if (isArmed) {
-                            "Uninstall protection is permanently locked. Blocked apps cannot run or be installed."
+                            "Disarm Utility Build (v9.9.9): Tap below to exit Armed Mode and clear lock restrictions."
                         } else {
-                            "Configure permissions and your block list. App Blocker can still be uninstalled in this mode."
+                            "Disarm Utility Build (v9.9.9): Armed Mode has been deactivated. App Blocker can now be reconfigured or uninstalled."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -162,25 +164,40 @@ fun ModeStatusCard(
                 }
             }
 
-            if (!isArmed) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onRequestArmPermanently,
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onDisarm,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AppColors.PreparationAccent,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LockOpen,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (isArmed) {
+                        "Disarm — Exit Armed Mode"
+                    } else {
+                        "Re-verify Disarm & Clear Restrictions"
+                    },
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            if (status.isDeviceAdminActive && !status.isDeviceOwner) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onDeactivateDeviceAdmin,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AppColors.ArmedDangerButton,
-                        contentColor = Color.White,
-                    ),
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Switch to Armed Mode (Irreversible)",
-                        fontWeight = FontWeight.Bold,
+                        text = "Deactivate Device Administrator",
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }

@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import com.majid.appblocker.domain.model.BlockedApp
 import com.majid.appblocker.domain.model.InstalledAppInfo
 import com.majid.appblocker.ui.components.AddCustomAppDialog
-import com.majid.appblocker.ui.components.ConfirmArmDialog
 import com.majid.appblocker.ui.components.DeviceOwnerInfoDialog
 import com.majid.appblocker.ui.components.InstalledAppsPickerDialog
 import com.majid.appblocker.ui.components.ModeStatusCard
@@ -60,7 +59,8 @@ fun MainScreen(
     onAddInstalledApp: (InstalledAppInfo) -> Unit,
     onAddCustomApp: (displayName: String, packageName: String, onSuccess: () -> Unit) -> Unit,
     onClearCustomAppError: () -> Unit,
-    onArmPermanently: () -> Unit,
+    onDisarm: () -> Unit,
+    onDeactivateDeviceAdmin: () -> Unit,
     onClearStatusBanner: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onRequestDeviceAdmin: () -> Unit,
@@ -69,7 +69,6 @@ fun MainScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showInstalledPicker by remember { mutableStateOf(false) }
     var showManualDialog by remember { mutableStateOf(false) }
-    var showArmConfirmDialog by remember { mutableStateOf(false) }
     var showDeviceOwnerDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.statusBannerMessage) {
@@ -126,7 +125,8 @@ fun MainScreen(
                     onRequestDeviceAdmin = onRequestDeviceAdmin,
                     onOpenOverlaySettings = onOpenOverlaySettings,
                     onShowDeviceOwnerHelp = { showDeviceOwnerDialog = true },
-                    onRequestArmPermanently = { showArmConfirmDialog = true },
+                    onDisarm = onDisarm,
+                    onDeactivateDeviceAdmin = onDeactivateDeviceAdmin,
                 )
             }
 
@@ -273,17 +273,6 @@ fun MainScreen(
                 onClearCustomAppError()
                 showManualDialog = false
             },
-        )
-    }
-
-    if (showArmConfirmDialog) {
-        ConfirmArmDialog(
-            isCoreProtectionReady = state.protectionStatus.isCoreProtectionReady,
-            onConfirmArm = {
-                showArmConfirmDialog = false
-                onArmPermanently()
-            },
-            onDismiss = { showArmConfirmDialog = false },
         )
     }
 

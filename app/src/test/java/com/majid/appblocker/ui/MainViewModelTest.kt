@@ -99,6 +99,33 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `disarm transitions mode from ARMED to PREPARATION and syncs enforcement`() = runTest(testDispatcher) {
+        val modeRepo = FakeAppModeRepository(initialMode = AppMode.ARMED)
+        val enforcer = FakeDevicePolicyEnforcer()
+
+        val viewModel = MainViewModel(
+            blockListRepository = FakeBlockListRepository(),
+            appModeRepository = modeRepo,
+            installedAppsProvider = FakeInstalledAppsProvider(),
+            devicePolicyEnforcer = enforcer,
+            protectionStatusProvider = FakeProtectionStatusProvider(),
+            protectionServiceController = FakeProtectionServiceController(),
+            selfPackageName = "com.majid.appblocker",
+            appVersionLabel = "v9.9.9 (Build 90909001)",
+            ioDispatcher = testDispatcher,
+        )
+
+        assertEquals(AppMode.ARMED, viewModel.uiState.value.protectionStatus.mode)
+
+        viewModel.disarm()
+        advanceUntilIdle()
+
+        assertEquals(AppMode.PREPARATION, viewModel.uiState.value.protectionStatus.mode)
+        assertEquals(AppMode.PREPARATION, enforcer.lastSyncedMode)
+        assertNotNull(viewModel.uiState.value.statusBannerMessage)
+    }
+
+    @Test
     fun `addCustomApp rejects invalid input and accepts valid input`() = runTest(testDispatcher) {
         val viewModel = MainViewModel(
             blockListRepository = FakeBlockListRepository(),
@@ -136,12 +163,19 @@ class MainViewModelTest {
         }
     }
 
-    private class FakeAppModeRepository : AppModeRepository {
-        private val _mode = MutableStateFlow(AppMode.PREPARATION)
+    private class FakeAppModeRepository(
+        initialMode: AppMode = AppMode.PREPARATION,
+    ) : AppModeRepository {
+        private val _mode = MutableStateFlow(initialMode)
         override val appMode: StateFlow<AppMode> = _mode.asStateFlow()
         override fun getCurrentMode(): AppMode = _mode.value
         override suspend fun armPermanently() {
             _mode.value = AppMode.ARMED
+        }
+        override fun disarm(): Boolean {
+            val wasArmed = _mode.value == AppMode.ARMED
+            _mode.value = AppMode.PREPARATION
+            return wasArmed
         }
     }
 

@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Monotonic SharedPreferences implementation of [AppModeRepository].
- * Once armed, the mode can never revert to [AppMode.PREPARATION].
+ * SharedPreferences implementation of [AppModeRepository].
+ * In the v9.9.9 disarm build, supports reverting [AppMode.ARMED] back to [AppMode.PREPARATION].
  */
 class SharedPrefsAppModeRepository(
     private val prefs: SharedPreferences,
@@ -26,6 +26,15 @@ class SharedPrefsAppModeRepository(
             if (_appMode.value == AppMode.ARMED) return
             prefs.edit().putBoolean(KEY_IS_ARMED, true).commit()
             _appMode.value = AppMode.ARMED
+        }
+    }
+
+    override fun disarm(): Boolean {
+        synchronized(lock) {
+            val wasArmed = _appMode.value == AppMode.ARMED || prefs.getBoolean(KEY_IS_ARMED, false)
+            prefs.edit().putBoolean(KEY_IS_ARMED, false).commit()
+            _appMode.value = AppMode.PREPARATION
+            return wasArmed
         }
     }
 

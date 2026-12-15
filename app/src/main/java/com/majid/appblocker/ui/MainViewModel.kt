@@ -9,6 +9,8 @@ import com.majid.appblocker.domain.model.InstalledAppInfo
 import com.majid.appblocker.domain.policy.AppInputValidator
 import com.majid.appblocker.domain.repository.AppModeRepository
 import com.majid.appblocker.domain.repository.BlockListRepository
+import com.majid.appblocker.enforcement.AppDisarmCoordinator
+import com.majid.appblocker.enforcement.DefaultAppDisarmCoordinator
 import com.majid.appblocker.enforcement.DevicePolicyEnforcer
 import com.majid.appblocker.enforcement.ProtectionServiceController
 import com.majid.appblocker.enforcement.ProtectionStatusProvider
@@ -34,6 +36,11 @@ class MainViewModel(
     private val protectionServiceController: ProtectionServiceController,
     private val selfPackageName: String,
     private val appVersionLabel: String = "",
+    private val appDisarmCoordinator: AppDisarmCoordinator = DefaultAppDisarmCoordinator(
+        appModeRepository = appModeRepository,
+        blockListRepository = blockListRepository,
+        devicePolicyEnforcer = devicePolicyEnforcer,
+    ),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
@@ -163,6 +170,28 @@ class MainViewModel(
         }
     }
 
+    fun disarm() {
+        viewModelScope.launch {
+            val wasArmed = appDisarmCoordinator.disarm()
+            refreshProtectionStatus()
+            val message = if (wasArmed) {
+                "Armed Mode deactivated. App Blocker is now in Preparation Mode."
+            } else {
+                "App Blocker is in Preparation Mode and Armed Mode restrictions are cleared."
+            }
+            showBanner(message)
+        }
+    }
+
+    fun notifyDeviceAdminDeactivated(deactivated: Boolean) {
+        refreshProtectionStatus()
+        if (deactivated) {
+            showBanner("Device Administrator deactivated. You can now uninstall App Blocker.")
+        } else {
+            showBanner("Device Administrator could not be deactivated automatically.")
+        }
+    }
+
     private fun syncEnforcementNow() {
         devicePolicyEnforcer.syncEnforcement(
             mode = appModeRepository.getCurrentMode(),
@@ -184,6 +213,7 @@ class MainViewModel(
         private val protectionServiceController: ProtectionServiceController,
         private val selfPackageName: String,
         private val appVersionLabel: String,
+        private val appDisarmCoordinator: AppDisarmCoordinator,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -196,6 +226,7 @@ class MainViewModel(
                 protectionServiceController = protectionServiceController,
                 selfPackageName = selfPackageName,
                 appVersionLabel = appVersionLabel,
+                appDisarmCoordinator = appDisarmCoordinator,
             ) as T
         }
     }
